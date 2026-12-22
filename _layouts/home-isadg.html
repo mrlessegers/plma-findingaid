@@ -13,13 +13,20 @@ layout: default
 {%- assign recent = all | where_exp: "i", "i.description_date" | sort: "description_date" | reverse -%}
 
 <div class="container-xxl py-4">
-  <section class="hero">
-    <h1>{{ page.hero-title | default: site.title }}</h1>
-    {% if page.hero-text %}<p>{{ page.hero-text }}</p>{% endif %}
-    <form class="hero-search" action="{{ '/browse.html' | relative_url }}" role="search">
-      <input class="form-control form-control-lg" type="search" name="q" placeholder="Search {{ all.size }} archival descriptions" aria-label="Search archival descriptions">
-      <button class="btn btn-light btn-lg" type="submit">Search</button>
-    </form>
+  <section class="hero{% if page.hero-image %} hero-has-photo{% endif %}">
+    <div class="hero-copy">
+      {% if page.hero-kicker %}<p class="hero-kicker">{{ page.hero-kicker }}</p>{% endif %}
+      <h1>{{ page.hero-title | default: site.title }}</h1>
+      {% if page.hero-text %}<p class="hero-text">{{ page.hero-text }}</p>{% endif %}
+      <form class="hero-search" action="{{ '/browse.html' | relative_url }}" role="search">
+        <input class="form-control form-control-lg" type="search" name="q" placeholder="Search {{ all.size }} archival descriptions" aria-label="Search archival descriptions">
+        <button class="btn btn-primary btn-lg" type="submit">Search</button>
+      </form>
+    </div>
+    {% if page.hero-image %}<figure class="hero-photo">
+      <img src="{{ page.hero-image | relative_url }}" alt="{{ page.hero-image-alt | escape }}">
+      {% if page.hero-image-caption %}<figcaption>{{ page.hero-image-caption }}</figcaption>{% endif %}
+    </figure>{% endif %}
   </section>
 
   <div class="home-cols">

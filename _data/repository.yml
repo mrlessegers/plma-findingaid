@@ -4,11 +4,11 @@
 name: "Philippine Labor Movement Archive"
 identifier: "PH PLMA"            # repository code, prefix of every reference code
 country_code: "PH"               # ISO 3166-1 country code, used in EAD exports
-address: ""                      # e.g. "Media Center, University of the Philippines, Diliman, Quezon City"
-email: ""
+address: "Balai Obrero, 63 Narra St., Project 3, Quezon City"   # e.g. "Media Center, University of the Philippines, Diliman, Quezon City"
+email: "laborarchive.ph@gmail.com"
 telephone: ""
 website: ""
 opening_times: ""                # e.g. "Monday to Friday, 9:00-16:00, by appointment"
-access_conditions: "Open to researchers. Contact the archivist to book a visit."
-reproduction_services: ""
+access_conditions: "Access upon email request. Write to the archive to request material or arrange a visit."
+reproduction_services: "The archive does not offer reproduction services."
 history: ""
