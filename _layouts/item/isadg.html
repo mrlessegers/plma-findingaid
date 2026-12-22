@@ -1,0 +1,126 @@
+---
+# ISAD(G) archival description page, laid out like Access to Memory (AtoM):
+# holdings tree (left) | description by ISAD(G) area (centre) | context menu (right)
+layout: default
+item-meta: true
+---
+{%- assign all = site.data[site.metadata] -%}
+{%- assign repo = site.data.repository -%}
+
+{%- comment -%} ancestors, nearest first; also the nearest creator above (AtoM shows inherited creators) {%- endcomment -%}
+{%- assign pid = page.parentid | default: "" -%}
+{%- assign chain = "" | split: "," -%}
+{%- assign inh_creator = "" -%}{%- assign inh_from = nil -%}
+{%- for i in (1..12) -%}
+  {%- if pid != "" -%}
+    {%- assign par = all | where: "objectid", pid | first -%}
+    {%- if par -%}
+      {%- assign chain = chain | push: par -%}
+      {%- if inh_creator == "" and par.creator -%}{%- assign inh_creator = par.creator -%}{%- assign inh_from = par -%}{%- endif -%}
+      {%- assign pid = par.parentid | default: "" -%}
+    {%- else -%}{%- assign pid = "" -%}{%- endif -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign chain = chain | reverse -%}
+{%- assign top = chain | first | default: page -%}
+{%- assign children = all | where: "parentid", page.objectid -%}
+{%- assign lvslug = page.level_of_description | default: "x" | downcase | replace: " ", "-" -%}
+
+<div class="container-xxl py-4">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ '/browse.html' | relative_url }}">Archival descriptions</a>
+    {%- for c in chain %} › <a href="{{ '/items/' | append: c.objectid | append: '.html' | relative_url }}">{{ c.title | escape }}</a>{% endfor %} › <span aria-current="page">{{ page.title | escape }}</span>
+  </nav>
+
+  <div class="desc-cols">
+    <aside class="desc-tree card-flat" aria-label="Holdings">
+      <div class="panel-h">Holdings</div>
+      <input type="search" class="form-control form-control-sm tree-filter" placeholder="Quick search in this collection" aria-label="Quick search in this collection" data-tree-filter="isadg-tree">
+      <div id="isadg-tree" data-current="{{ page.objectid }}" data-root="{{ top.objectid }}">
+        <noscript><a href="{{ '/finding-aid.html' | relative_url }}">Open the finding aid</a></noscript>
+      </div>
+    </aside>
+
+    <article class="desc-main card-flat">
+      <header class="desc-head">
+        <p class="desc-ref"><span class="pill lv-{{ lvslug }}">{{ page.level_of_description }}</span><span>{{ page.reference_code }}</span>{% if page.date %}<span>· {{ page.date }}</span>{% endif %}</p>
+        <h1 class="record-title">{{ page.title | escape }}</h1>
+        {% if chain.size > 0 %}<p class="desc-partof">Part of <a href="{{ '/items/' | append: top.objectid | append: '.html' | relative_url }}">{{ top.title | escape }}</a></p>{% endif %}
+      </header>
+
+      {% if page.image_small or page.image_thumb or page.object_location %}
+      <section class="digital-object">{% include item/item-thumb.html %}
+        {% if page.object_location %}<p class="mt-2 mb-0"><a class="btn btn-sm btn-outline-primary" href="{{ page.object_location | relative_url }}" target="_blank" rel="noopener">Open digital object</a></p>{% endif %}
+      </section>
+      {% endif %}
+      {{ content }}
+
+      <div class="area-tools"><button type="button" class="btn btn-link btn-sm p-0" data-areas="open">Expand all</button> · <button type="button" class="btn btn-link btn-sm p-0" data-areas="close">Collapse all</button></div>
+
+      {% for area in site.data.isadg-areas %}{% unless area.entry_only %}
+      {%- capture rows -%}
+        {%- for f in area.fields -%}
+          {%- assign v = page[f.key] -%}
+          {%- if v and v != "" -%}
+            <div class="field"><h3>{{ f.label }}</h3><div class="field-v">{% include isadg/value.html v=v link=f.link %}</div></div>
+          {%- elsif f.key == "creator" and inh_creator != "" -%}
+            <div class="field"><h3>{{ f.label }}</h3><div class="field-v">{% include isadg/value.html v=inh_creator link=f.link %} <small class="muted">(from <a href="{{ '/items/' | append: inh_from.objectid | append: '.html' | relative_url }}">{{ inh_from.level_of_description | downcase }} level</a>)</small></div></div>
+          {%- endif -%}
+          {%- if f.key == "creator" and repo.name -%}
+            <div class="field"><h3>Repository</h3><div class="field-v"><a href="{{ '/repository.html' | relative_url }}">{{ repo.name | escape }}</a></div></div>
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endcapture -%}
+      {%- assign rows = rows | strip -%}
+      {% if rows != "" %}
+      <details class="area" open><summary><h2>{{ area.title }}</h2></summary><div class="area-body">{{ rows }}</div></details>
+      {% endif %}
+      {% endunless %}{% endfor %}
+
+      {% if children.size > 0 %}
+      <details class="area" open><summary><h2>Lower levels of description <small>({{ children.size }})</small></h2></summary>
+        <div class="area-body p-0">
+          <table class="table table-sm lower-levels mb-0">
+            <thead><tr><th>Level</th><th>Reference code</th><th>Title</th><th>Date(s)</th></tr></thead>
+            <tbody>
+            {% for ch in children %}{% assign cs = ch.level_of_description | default: "x" | downcase | replace: " ", "-" %}
+              <tr><td><span class="pill lv-{{ cs }}">{{ ch.level_of_description }}</span></td><td class="text-nowrap">{{ ch.reference_code }}</td><td><a href="{{ '/items/' | append: ch.objectid | append: '.html' | relative_url }}">{{ ch.title | escape }}</a></td><td class="text-nowrap">{{ ch.date }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      {% endif %}
+    </article>
+
+    <aside class="desc-context card-flat" aria-label="Actions and related access points">
+      <section>
+        <div class="panel-h">Clipboard</div>
+        <button type="button" class="btn btn-sm btn-outline-primary w-100" data-clip="{{ page.objectid }}">Add to clipboard</button>
+      </section>
+      <section>
+        <div class="panel-h">Export</div>
+        <ul class="ctx-list">
+          <li><button type="button" class="btn btn-link p-0" data-export="ead" data-id="{{ page.objectid }}">EAD 2002 XML</button></li>
+          <li><button type="button" class="btn btn-link p-0" data-export="dc" data-id="{{ page.objectid }}">Dublin Core XML</button></li>
+        </ul>
+      </section>
+      <section>
+        <div class="panel-h">Finding aid</div>
+        <ul class="ctx-list">
+          <li><a href="{{ '/finding-aid.html?id=' | append: top.objectid | relative_url }}">Printable finding aid</a></li>
+          <li><button type="button" class="btn btn-link p-0" onclick="window.print()">Print this page</button></li>
+        </ul>
+      </section>
+      {% assign ap = "creator:People and organizations:name|subject:Related subjects:subject|location:Related places:place" | split: "|" %}
+      {% for a in ap %}{% assign bits = a | split: ":" %}{% assign apkey = bits[0] %}{% assign aplink = bits[2] %}{% assign v = page[apkey] %}{% if apkey == "creator" and v == nil %}{% assign v = inh_creator %}{% endif %}
+      {% if v and v != "" %}
+      <section>
+        <div class="panel-h">{{ bits[1] }}</div>
+        <ul class="ctx-list">{% assign terms = v | split: ";" %}{% for t in terms %}<li>{% include isadg/value.html v=t link=aplink %}</li>{% endfor %}</ul>
+      </section>
+      {% endif %}{% endfor %}
+    </aside>
+  </div>
+</div>
+{% include isadg/scripts.html %}

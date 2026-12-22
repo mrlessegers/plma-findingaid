@@ -1,7 +1,8 @@
 field,display_name,btn,hidden,sort_name,facet_name
-date,Date,,,Date Created
-description,,,true,
+reference_code,Reference code,,,Reference code
+level_of_description,Level,true,,,Level of description
+date,Date,,,Date
 creator,Creator,,,
 subject,,true
-location,,true,,,Location Depicted
-identifier,,,true,Identifier
+location,,true,,,Place
+scope_content,,,true,

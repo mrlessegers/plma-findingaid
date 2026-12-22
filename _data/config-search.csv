@@ -1,7 +1,10 @@
 field,index,display
+reference_code,true,true
 title,true,true
+level_of_description,true,true
 date,true,true
 creator,true,false
-description,true,true
+scope_content,true,true
+admin_bio_history,true,false
 subject,true,true
 location,true,false

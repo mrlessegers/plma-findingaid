@@ -1,5 +1,7 @@
 field,display_name
+reference_code,Reference code
 title,Title
+level_of_description,Level
 date,Date
-description,Description
-subject,Subjects
+extent,Extent
+scope_content,Scope and content

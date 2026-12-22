@@ -1,0 +1,4 @@
+---
+# Data feed for assets/js/isadg.js: every record (all CSV columns), the repository, and the ISAD(G) areas.
+---
+{"repository":{{ site.data.repository | jsonify }},"areas":{{ site.data.isadg-areas | jsonify }},"authorities":{{ site.data[site.authorities] | jsonify }},"records":{{ site.data[site.metadata] | where_exp: "r", "r.objectid" | jsonify }}}

@@ -1,9 +1,13 @@
 display_name,stub,dropdown_parent
 Home,/,
-Browse,/browse.html,
-Subjects,/subjects.html,
-Locations,/locations.html,
-Map,/map.html,
-Timeline,/timeline.html,
-Data,/data.html,
+Browse,,
+Archival descriptions,/browse.html,Browse
+Authority records,/names.html,Browse
+Archival institution,/repository.html,Browse
+Subjects,/subjects.html,Browse
+Places,/places.html,Browse
+Data table,/data.html,Browse
+Finding aids,/finding-aid.html,
+Clipboard,/clipboard.html,
 About,/about.html,
+Data entry,/entry.html,

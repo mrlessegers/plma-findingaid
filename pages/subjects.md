@@ -1,14 +1,9 @@
 ---
+layout: page
 title: Subjects
-layout: cloud
 permalink: /subjects.html
-# Default subject page is configured in "_data/theme.yml"
-# leave cloud-fields as "site.data.theme.subjects-fields"
-# a cloud visualization will be added below the content in this file
-cloud-fields: site.data.theme.subjects-fields
 ---
-
-## Browse Subjects
-
-Use this word cloud visualization to browse terms and subjects.
-Word size is determined by frequency and all words link to a corresponding collection search.
+<h1 class="page-h">Subjects</h1>
+<p>Subject access points used in the descriptions. Choose a subject to see every description that has it.</p>
+<div data-terms="subject" data-param="subject" class="card-flat page-card"><noscript>This page needs JavaScript.</noscript></div>
+{% include isadg/scripts.html %}

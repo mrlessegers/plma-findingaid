@@ -1,0 +1,18 @@
+{%- comment -%}
+  Render one ISAD(G) field value.
+  include.v     the value
+  include.link  optional: subject, place, language, level (filter Browse) or name (authority page).
+                Linked values are split on ";" like AtoM access points.
+{%- endcomment -%}
+{%- if include.link -%}
+{%- assign parts = include.v | split: ";" -%}
+{%- for t in parts -%}
+{%- assign term = t | strip -%}
+{%- if term != "" -%}
+{%- if include.link == "name" -%}{%- assign base = "/names.html?name=" -%}{%- else -%}{%- assign base = "/browse.html?" | append: include.link | append: "=" -%}{%- endif -%}
+<a href="{{ base | relative_url }}{{ term | url_encode }}">{{ term | escape }}</a>{% unless forloop.last %}; {% endunless %}
+{%- endif -%}
+{%- endfor -%}
+{%- else -%}
+{{ include.v | escape | newline_to_br }}
+{%- endif -%}

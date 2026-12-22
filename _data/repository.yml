@@ -1,0 +1,14 @@
+# The archival institution holding the collections (ISDIAH, as in AtoM's "Archival institution" record).
+# Shown in the "Repository" field of every description, on the Repository page, and in exports.
+# Leave a value blank to hide it.
+name: "Philippine Labor Movement Archive"
+identifier: "PH PLMA"            # repository code, prefix of every reference code
+country_code: "PH"               # ISO 3166-1 country code, used in EAD exports
+address: ""                      # e.g. "Media Center, University of the Philippines, Diliman, Quezon City"
+email: ""
+telephone: ""
+website: ""
+opening_times: ""                # e.g. "Monday to Friday, 9:00-16:00, by appointment"
+access_conditions: "Open to researchers. Contact the archivist to book a visit."
+reproduction_services: ""
+history: ""

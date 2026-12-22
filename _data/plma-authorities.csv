@@ -1,0 +1,7 @@
+type,term,identifier,entity_type,dates_of_existence,other_forms,history,places,occupations,related_names,sources,scope_note,vocabulary
+name,Example Labor Federation,PLMA-AR-0001,Corporate body,1946-1992,,SAMPLE authority record; replace with the history of the organization.,Manila; Philippines,Trade union federation,,SAMPLE: list the sources used to write this record.,,
+subject,Labor movement,,,,,,,,,,"Organized efforts of workers to improve wages, conditions and rights.",LCSH
+subject,Labor unions,,,,,,,,,,"Trade unions, federations and their activities.",LCSH
+subject,Strikes and lockouts,,,,,,,,,,,LCSH
+place,Manila,,,,,,,,,,,Local
+place,Philippines,,,,,,,,,,,Local

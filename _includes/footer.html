@@ -1,51 +1,43 @@
-<footer class="bg-black pt-4 mt-auto container-fluid">
+{% comment %}
 
-    <div class="row border-bottom border-white pb-4 mb-2">
+    Site footer.
+    Links come from "_data/config-nav.csv" (every row with a stub, dropdown children included);
+    the institution details come from "_data/repository.yml". Leave a value blank there to hide it.
 
-        <div class="col-md-7 px-4 mt-3">
+{%- endcomment -%}
+{%- assign repo = site.data.repository -%}
+{%- assign links = site.data.config-nav | where_exp: 'item', 'item.stub and item.stub != "/"' -%}
+<footer class="site-footer mt-auto">
+    <div class="container">
+        <div class="footer-grid">
+            <section class="footer-about">
+                <a class="footer-title" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+                <p>{{ site.description }}</p>
+                {% if site.organization-logo-nav %}<a href="{{ site.organization-link }}"><img id="footer-logo" class="img-fluid" src="{{ site.organization-logo-nav | relative_url }}" alt="{{ site.organization-name | escape }} home"></a>{% endif %}
+            </section>
 
-            <h2 class="h4"><a href="{{ '/' | relative_url }}" class="text-white">{{ site.title }}</a></h2>
-            <p class="text-white"><small>{{ site.description }}</small></p>
-            <nav>
-                <ul id="footer-nav" class="nav nav-pills ">
-                    {%- assign navItems = site.data.config-nav | where_exp: 'item', 'item.dropdown_parent == nil' -%}
-                    {% for nav in navItems %}
-                    <li class="nav-item">
-                    {% if nav.stub %}
-                        <a class="nav-link text-light{% if page.url == nav.stub %} active{% endif %}" {% if page.url == nav.stub %}aria-current="page" {% endif %}href="{{ nav.stub | relative_url }}">{{ nav.display_name }}</a>
-                    {%- else -%}
-                    {% assign childStub = site.data.config-nav | where_exp: 'item', 'item.dropdown_parent == nav.display_name' | first %}
-                        <a class="nav-link text-light{% if page.url == childStub.stub %} active{% endif %}" {% if page.url == childStub.stub %}aria-current="page" {% endif %}href="{{ childStub.stub | relative_url }}">{{ nav.display_name }}</a>
-                    {% endif %}
-                    </li>
-                    {%- endfor -%}
+            <nav class="footer-links" aria-label="Footer">
+                <h2>Explore</h2>
+                <ul>
+                    {% for nav in links %}<li><a href="{{ nav.stub | relative_url }}"{% if page.url == nav.stub %} aria-current="page"{% endif %}>{{ nav.display_name }}</a></li>
+                    {% endfor %}
                 </ul>
             </nav>
 
+            <section class="footer-visit">
+                <h2>Visit and contact</h2>
+                <p><a href="{{ '/repository.html' | relative_url }}">{{ repo.name | default: site.organization-name }}</a></p>
+                {% if repo.address and repo.address != "" %}<p>{{ repo.address | escape | newline_to_br }}</p>{% endif %}
+                {% if repo.opening_times and repo.opening_times != "" %}<p>{{ repo.opening_times | escape }}</p>{% endif %}
+                {% if repo.email and repo.email != "" %}<p><a href="mailto:{{ repo.email }}">{{ repo.email }}</a></p>{% endif %}
+                {% if repo.telephone and repo.telephone != "" %}<p>{{ repo.telephone }}</p>{% endif %}
+                {% if repo.access_conditions and repo.access_conditions != "" %}<p class="footer-note">{{ repo.access_conditions | escape }}</p>{% endif %}
+            </section>
         </div>
 
-        <div class="col-md-5 mt-3 text-center">
-
-           {% if site.organization-logo-nav %}<p class="text-md-end">
-                <a href="{{ site.organization-link }}">
-                    <img id="footer-logo" class="img-fluid" src="{{ site.organization-logo-nav | relative_url }}" alt="{{ site.organization-name | escape }} home">
-                </a>
-            </p>
-            {% endif %}
-            <p class="text-white text-md-end" id="footer-credits">
-                <small><em>built with</em>
-                    <a href="https://collectionbuilder.github.io/" title="CollectionBuilder">
-                        <img src="{{ '/assets/img/collectionbuilder-logo.png' | relative_url }}" class="img-fluid" alt="CollectionBuilder" >
-                    </a>
-                </small>
-            </p>
-
+        <div class="footer-bottom">
+            <span>© {{ site.time | date: '%Y' }} {{ site.organization-name | default: site.title }}</span>
+            <span>Descriptions follow ISAD(G) · Built with <a href="https://collectionbuilder.github.io/">CollectionBuilder</a> · Last updated {{ site.time | date: '%-d %B %Y' }}</span>
         </div>
-
     </div>
-
-    <div class="col-md-12 text-center pt-3 pb-1">
-        <p class="text-white">Last updated {{ site.time | date: '%Y' }}</p>
-    </div>
-
 </footer>

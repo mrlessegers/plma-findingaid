@@ -1,15 +1,29 @@
 field,display_name,browse_link,external_link,dc_map,schema_map
+reference_code,Reference code(s),,,DCTERMS.identifier,identifier
 title,Title,,,DCTERMS.title,headline
-creator,Creator,,,DCTERMS.creator,creator
-date,Date Created,,,DCTERMS.date,dateCreated
-description,Description,,,DCTERMS.description,description
-subject,Subjects,true,,DCTERMS.subject,keywords
-location,Location,,,DCTERMS.coverage,contentLocation
-latitude,Latitude,,,,
-longitude,Longitude,,,,
-source,Source,,,,
-identifier,Source Identifier,,,,
-type,Type,,,DCTERMS.type,
-format,Format,,,,encodingFormat
-language,Language,,,DCTERMS.language,
-rightsstatement,,,,DCTERMS.rights,license
+level_of_description,Level of description,true,,,
+date,Date(s),,,DCTERMS.date,dateCreated
+extent,Extent and medium of the unit of description,,,DCTERMS.extent,
+creator,Name of creator(s),true,,DCTERMS.creator,creator
+admin_bio_history,Administrative / Biographical history,,,,
+archival_history,Archival history,,,,
+immediate_source,Immediate source of acquisition or transfer,,,DCTERMS.provenance,
+scope_content,Scope and content,,,DCTERMS.description,description
+appraisal,"Appraisal, destruction and scheduling information",,,,
+accruals,Accruals,,,,
+arrangement,System of arrangement,,,,
+access_conditions,Conditions governing access,,,DCTERMS.accessRights,
+reproduction_conditions,Conditions governing reproduction,,,DCTERMS.rights,license
+language,Language/scripts of material,true,,DCTERMS.language,inLanguage
+physical_characteristics,Physical characteristics and technical requirements,,,,
+finding_aids,Finding aids,,,,
+location_of_originals,Existence and location of originals,,,,
+location_of_copies,Existence and location of copies,,,,
+related_units,Related units of description,,,DCTERMS.relation,
+publication_note,Publication note,,,,
+notes,Note,,,,
+archivists_note,Archivist's note,,,,
+description_rules,Rules or conventions,,,,
+description_date,Date(s) of descriptions,,,,
+subject,Subject access points,true,,DCTERMS.subject,keywords
+location,Place access points,true,,DCTERMS.coverage,contentLocation

@@ -1,0 +1,60 @@
+---
+# Home page in the style of an AtoM portal: search, "browse by" menu, holdings, recent descriptions
+layout: default
+---
+{%- assign all = site.data[site.metadata] | where_exp: "i", "i.objectid" -%}
+{%- assign fonds = all | where_exp: "i", "i.parentid == nil or i.parentid == empty" -%}
+{%- capture names -%}{%- for r in all -%}{%- if r.creator -%}{%- assign ns = r.creator | split: ";" -%}{%- for n in ns -%}{{ n | strip }}|{%- endfor -%}{%- endif -%}{%- endfor -%}{%- endcapture -%}
+{%- assign names = names | split: "|" | uniq -%}
+{%- capture subjects -%}{%- for r in all -%}{%- if r.subject -%}{%- assign ns = r.subject | split: ";" -%}{%- for n in ns -%}{{ n | strip }}|{%- endfor -%}{%- endif -%}{%- endfor -%}{%- endcapture -%}
+{%- assign subjects = subjects | split: "|" | uniq -%}
+{%- capture places -%}{%- for r in all -%}{%- if r.location -%}{%- assign ns = r.location | split: ";" -%}{%- for n in ns -%}{{ n | strip }}|{%- endfor -%}{%- endif -%}{%- endfor -%}{%- endcapture -%}
+{%- assign places = places | split: "|" | uniq -%}
+{%- assign recent = all | where_exp: "i", "i.description_date" | sort: "description_date" | reverse -%}
+
+<div class="container-xxl py-4">
+  <section class="hero">
+    <h1>{{ page.hero-title | default: site.title }}</h1>
+    {% if page.hero-text %}<p>{{ page.hero-text }}</p>{% endif %}
+    <form class="hero-search" action="{{ '/browse.html' | relative_url }}" role="search">
+      <input class="form-control form-control-lg" type="search" name="q" placeholder="Search {{ all.size }} archival descriptions" aria-label="Search archival descriptions">
+      <button class="btn btn-light btn-lg" type="submit">Search</button>
+    </form>
+  </section>
+
+  <div class="home-cols">
+    <nav class="browse-by card-flat" aria-label="Browse by">
+      <div class="panel-h">Browse by</div>
+      <a href="{{ '/browse.html' | relative_url }}"><span>Archival descriptions</span><b>{{ all.size }}</b></a>
+      <a href="{{ '/names.html' | relative_url }}"><span>Authority records</span><b>{{ names.size }}</b></a>
+      <a href="{{ '/repository.html' | relative_url }}"><span>Archival institution</span><b>1</b></a>
+      <a href="{{ '/subjects.html' | relative_url }}"><span>Subjects</span><b>{{ subjects.size }}</b></a>
+      <a href="{{ '/places.html' | relative_url }}"><span>Places</span><b>{{ places.size }}</b></a>
+      <a href="{{ '/finding-aid.html' | relative_url }}"><span>Finding aids</span><b>{{ fonds.size }}</b></a>
+    </nav>
+
+    <div>
+      {{ content }}
+      <h2 class="section-h">Collections <small>{{ fonds.size }}</small></h2>
+      <div class="coll-grid">
+        {% for f in fonds %}
+        <a class="coll-card card-flat" href="{{ '/items/' | append: f.objectid | append: '.html' | relative_url }}">
+          <span class="pill lv-fonds">{{ f.level_of_description }}</span>
+          <b>{{ f.title | escape }}</b>
+          <span class="coll-meta">{{ f.reference_code }}{% if f.date %} · {{ f.date }}{% endif %}{% if f.extent %}<br>{{ f.extent }}{% endif %}</span>
+          {% if f.scope_content %}<span class="coll-sc">{{ f.scope_content | strip_newlines | truncate: 200 | escape }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+
+      {% if recent.size > 0 %}
+      <h2 class="section-h mt-5">Recently described</h2>
+      <ul class="recent card-flat">
+        {% for r in recent limit: 6 %}{% assign s = r.level_of_description | default: "x" | downcase | replace: " ", "-" %}
+        <li><span class="pill lv-{{ s }}">{{ r.level_of_description }}</span> <a href="{{ '/items/' | append: r.objectid | append: '.html' | relative_url }}">{{ r.title | escape }}</a> <small class="muted">{{ r.reference_code }} · described {{ r.description_date }}</small></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+</div>

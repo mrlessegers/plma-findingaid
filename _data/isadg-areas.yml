@@ -1,0 +1,81 @@
+# ISAD(G) 2nd edition (ICA, 2000): the seven areas and 26 elements, with their official names, numbers and order.
+# This one file drives the record pages, the data entry form (/entry.html), the printable finding aid and the exports.
+#
+# Per area:
+#   title       heading shown on record pages and in the entry form
+#   note        optional explanation shown under the heading in the entry form
+#   entry_only  true = shown in the entry form only, not on record pages
+#
+# Per field:
+#   key        column name in the metadata CSV (_config.yml `metadata:`)
+#   label      ISAD(G) element name
+#   isad       ISAD(G) element number
+#   essential  true = one of the six elements ISAD(G) considers essential for international exchange (rule 2, introduction).
+#              The entry form marks these and warns when they are empty.
+#   type       entry form input: text (default), textarea, level, or terms (several values chosen from an authority list)
+#   authority  for type terms: which authority list to suggest from: name, subject or place (see _data/plma-authorities.csv)
+#   help       hint shown under the input in the entry form
+#   wide       true = input spans the full width of the entry form
+#   link       makes values clickable on record pages: subject, place, language or level filter the Browse page;
+#              name opens the authority record. Several values are separated by ";".
+
+- title: "3.1 Identity statement area"
+  fields:
+    - {key: reference_code, label: "Reference code(s)", isad: "3.1.1", essential: true, help: "Country code, repository code, then the local code, e.g. PH PLMA-F002/S01/F03. Filled in automatically for new records."}
+    - {key: title, label: "Title", isad: "3.1.2", essential: true, wide: true}
+    - {key: date, label: "Date(s)", isad: "3.1.3", essential: true, help: "e.g. 1950-1985, or 1968"}
+    - {key: level_of_description, label: "Level of description", isad: "3.1.4", essential: true, type: level, link: level}
+    - {key: extent, label: "Extent and medium of the unit of description", isad: "3.1.5", essential: true, help: "Quantity, bulk or size, and the medium, e.g. 3 boxes (0.5 linear metres) of textual records; 240 photographs; 35 posters"}
+
+- title: "3.2 Context area"
+  fields:
+    - {key: creator, label: "Name of creator(s)", isad: "3.2.1", essential: true, type: terms, authority: name, link: name, wide: true, help: "Choose from the names authority list. Record it at the highest level; leave blank on lower levels when it is the same (ISAD(G) 2.4, non-repetition of information)."}
+    - {key: admin_bio_history, label: "Administrative / Biographical history", isad: "3.2.2", type: textarea, wide: true}
+    - {key: archival_history, label: "Archival history", isad: "3.2.3", type: textarea, wide: true}
+    - {key: immediate_source, label: "Immediate source of acquisition or transfer", isad: "3.2.4", wide: true, help: "The donor, depositor or seller, and the date and manner of acquisition."}
+
+- title: "3.3 Content and structure area"
+  fields:
+    - {key: scope_content, label: "Scope and content", isad: "3.3.1", type: textarea, wide: true}
+    - {key: appraisal, label: "Appraisal, destruction and scheduling information", isad: "3.3.2", type: textarea, wide: true}
+    - {key: accruals, label: "Accruals", isad: "3.3.3"}
+    - {key: arrangement, label: "System of arrangement", isad: "3.3.4"}
+
+- title: "3.4 Conditions of access and use area"
+  fields:
+    - {key: access_conditions, label: "Conditions governing access", isad: "3.4.1"}
+    - {key: reproduction_conditions, label: "Conditions governing reproduction", isad: "3.4.2"}
+    - {key: language, label: "Language/scripts of material", isad: "3.4.3", link: language, help: "Separate several with a semicolon: Filipino; English"}
+    - {key: physical_characteristics, label: "Physical characteristics and technical requirements", isad: "3.4.4"}
+    - {key: finding_aids, label: "Finding aids", isad: "3.4.5", wide: true}
+
+- title: "3.5 Allied materials area"
+  fields:
+    - {key: location_of_originals, label: "Existence and location of originals", isad: "3.5.1"}
+    - {key: location_of_copies, label: "Existence and location of copies", isad: "3.5.2"}
+    - {key: related_units, label: "Related units of description", isad: "3.5.3"}
+    - {key: publication_note, label: "Publication note", isad: "3.5.4"}
+
+- title: "3.6 Note area"
+  fields:
+    - {key: notes, label: "Note", isad: "3.6.1", type: textarea, wide: true}
+
+- title: "3.7 Description control area"
+  fields:
+    - {key: archivists_note, label: "Archivist's note", isad: "3.7.1", wide: true, help: "How the description was prepared and by whom."}
+    - {key: description_rules, label: "Rules or conventions", isad: "3.7.2", help: "e.g. ISAD(G) 2nd ed."}
+    - {key: description_date, label: "Date(s) of descriptions", isad: "3.7.3", help: "Set to today automatically when you edit a record."}
+
+- title: "Access points"
+  note: "Not one of the seven ISAD(G) areas. ISAD(G) leaves access points to controlled vocabularies, as AtoM does: choose terms from the authority lists so that the same subject or place is always written the same way."
+  fields:
+    - {key: subject, label: "Subject access points", type: terms, authority: subject, link: subject, wide: true}
+    - {key: location, label: "Place access points", type: terms, authority: place, link: place, wide: true}
+
+- title: "Digital object (website only)"
+  entry_only: true
+  fields:
+    - {key: object_location, label: "Scan or file path", help: "e.g. /objects/f01.pdf (leave blank if not digitised)"}
+    - {key: image_small, label: "Small image path"}
+    - {key: image_thumb, label: "Thumbnail path"}
+    - {key: image_alt_text, label: "Image description (alt text)", wide: true}
