@@ -7,14 +7,36 @@ noindex: true
 <div class="entry" id="entry">
 <h1 class="page-h">Data entry <small class="muted fs-6 fw-normal">for archivists</small></h1>
 <noscript>This page needs JavaScript.</noscript>
-<div class="box">
-<b>How this works.</b> This page works on a copy of the records currently published on the site. Edits are kept in your browser (a draft) until you click <b>Download CSV</b>. The page cannot change the live site by itself: replace <code>_data/{{ site.metadata }}.csv</code> in the repository with the downloaded file (VS Code, then commit and push), and the site rebuilds in a few minutes. <a href="#" id="help-toggle">More</a>
+<div id="msg"></div>
+
+<div id="login" class="box" hidden>
+<h2 class="h4">Admin sign-in</h2>
+<p>Only the archive's admins can sign in: people with write access to the GitHub repository <code>{{ site.admin-repo }}</code>. To add or remove an admin, add or remove them as a collaborator on the repository (Settings › Collaborators).</p>
+<details>
+<summary>How to get an access token (once per admin)</summary>
+<ol>
+<li>Sign in to GitHub and open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings › Developer settings › Fine-grained tokens › Generate new token</a>.</li>
+<li>Name it, e.g. “PLMA data entry”, and choose an expiry date.</li>
+<li>Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick <code>{{ site.admin-repo }}</code>.</li>
+<li>Under <b>Permissions › Repository permissions</b>, set <b>Contents</b> to <b>Read and write</b>.</li>
+<li>Click <b>Generate token</b>, copy it and paste it below. Treat it like a password: do not share it or send it by email.</li>
+</ol>
+</details>
+<form id="login-form" autocomplete="off">
+<label for="tok">Access token</label>
+<input type="password" id="tok" spellcheck="false" autocomplete="off" required>
+<label class="chk"><input type="checkbox" id="remember"> Keep me signed in on this computer</label>
+<button class="pri" id="b-login" type="submit">Sign in</button>
+</form>
+</div>
+
+<div id="app" hidden>
+<div class="box"><b>How this works.</b> You are editing the records saved in the repository. Edits are kept in this browser as a draft until you click <b>Save to site</b>, which saves them to the repository; the public site then rebuilds in a few minutes. <a href="#" id="help-toggle">More</a>
 <div id="help" style="display:none;margin-top:8px">
 <ol>
 <li>Add or edit records here. The tree on the left follows the <code>parentid</code> column.</li>
-<li>Click <b>Download CSV</b>. A file named <code>{{ site.metadata }}.csv</code> is saved to your Downloads folder.</li>
-<li>In VS Code, copy it over <code>_data/{{ site.metadata }}.csv</code> in the <code>manuscripts</code> folder, commit, and push.</li>
-<li>Do not let two people edit at the same time: the downloaded file replaces the whole spreadsheet. Download, upload, then the next person reloads this page to get the latest records.</li>
+<li>Click <b>Save to site</b>. It saves <code>_data/{{ site.metadata }}.csv</code> and, if you changed them, the authority lists in <code>_data/{{ site.authorities }}.csv</code>.</li>
+<li>If another admin saved while you were editing, your save is refused so their work is not overwritten. Click <b>Download CSV</b> to keep a copy of your draft, then <b>Discard draft</b> to load their version, and redo your changes.</li>
 <li>Scans: put the file in <code>objects/</code> and type its path, e.g. <code>/objects/f01.pdf</code>, in the "Digital object" section of the record.</li>
 </ol>
 </div></div>
@@ -22,24 +44,26 @@ noindex: true
 <div class="bar">
 <button class="pri" id="b-wiz">＋ Add collection (fonds)</button>
 <button id="b-child">＋ Add under selected</button>
+<button class="pri" id="b-save">Save to site</button>
+<button id="b-dl">Download CSV</button>
 <button id="b-open">Open CSV…</button><input type="file" id="f-open" accept=".csv,text/csv" hidden>
-<button class="pri" id="b-dl">Download CSV</button>
 <button id="b-copy">Copy CSV</button>
 <button id="b-reset" class="dng">Discard draft</button>
 <span class="stat" id="stat"></span>
 </div>
-<div id="msg"></div>
+<div class="bar who"><span id="who"></span><button class="sm" id="b-out">Sign out</button></div>
 <div class="tabs bar"><button id="t-form" class="on">Entry form</button><button id="t-grid">Spreadsheet grid</button><button id="t-auth">Authority lists</button></div>
 <div id="view"></div>
+</div>
 </div>
 
 <script>
 window.ARCHIVE_ENTRY = {
-  published: {{ site.data[site.metadata] | jsonify | replace: '</', '<\/' }},
+  repo: {{ site.admin-repo | jsonify }},
+  branch: {{ site.admin-branch | default: 'main' | jsonify }},
   areas: {{ site.data.isadg-areas | jsonify }},
-  authorities: {{ site.data[site.authorities] | jsonify | replace: '</', '<\/' }},
   authFile: {{ site.authorities | append: '.csv' | jsonify }},
-  filename: {{ site.metadata | append: '.csv' | jsonify }}
+  filename: {{ site.metadata | strip | append: '.csv' | jsonify }}
 };
 </script>
 <script src="{{ '/assets/js/entry.js' | relative_url }}"></script>

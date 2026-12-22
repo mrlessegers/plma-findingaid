@@ -38,6 +38,10 @@ author: Philippine Labor Movement Archive
 metadata: plma-isadg-metadata 
 # authority lists (names, subjects, places) used by the data entry form and the authority record pages, no .csv extension
 authorities: plma-authorities
+# Admin sign-in on /entry.html: admins are the people with write access to this
+# GitHub repository, and "Save to site" saves the CSVs to this branch
+admin-repo: mrlessegers/plma-findingaid
+admin-branch: main
 # page generation settings [optional!]
 # [optional: only used if you need to tweak CB defaults or generate from more than one data file]
 # ISAD(G): generate a page for EVERY level (fonds, series, files), not just top-level records

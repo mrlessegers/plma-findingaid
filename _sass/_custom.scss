@@ -383,6 +383,14 @@ ul.tree summary:has(a.cur), ul.tree li:has(> a.cur) { background: $accent-tint; 
 .entry .auth-table td.num { padding: 0 10px; color: $muted; text-align: right; }
 .entry .auth-table td:last-child { padding: 3px 6px; }
 .entry button.sm { padding: 3px 10px; font-size: 13px; }
+/* admin sign-in */
+.entry #login { max-width: 640px; }
+.entry #login details { margin: 0 0 6px; }
+.entry #login summary { color: $accent; cursor: pointer; }
+.entry #login button { margin-top: 12px; }
+.entry .chk { display: flex; align-items: center; gap: 8px; }
+.entry .chk input { width: auto; }
+.entry .who { color: $muted; font-size: 13.5px; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1199px) {

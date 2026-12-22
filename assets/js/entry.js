@@ -1,18 +1,27 @@
 /*
  * Archivist data entry form for /entry.html.
  * Config arrives in window.ARCHIVE_ENTRY (see pages/entry.html):
- *   published    the records currently on the site (metadata CSV)
- *   areas        ISAD(G) areas and fields from _data/isadg-areas.yml
- *   authorities  the authority lists (names, subjects, places) from _data/<authorities>.csv
- * Edits are kept as a draft in this browser until the archivist downloads the CSV files.
+ *   repo, branch  the GitHub repository (owner/name) and branch the CSVs are saved to
+ *   areas         ISAD(G) areas and fields from _data/isadg-areas.yml
+ *   filename      the metadata CSV in _data/; authFile the authority lists CSV in _data/
+ * Admins sign in with a GitHub fine-grained access token. Only people with write access to
+ * the repository can sign in, and GitHub itself refuses saves from anyone else.
+ * The records are read from the repository at sign-in, edits are kept as a draft in this
+ * browser, and "Save to site" commits the CSVs. A save is refused if the file changed on
+ * GitHub since the draft began, so one admin cannot overwrite another's work.
  */
 (function(){
 var CFG = window.ARCHIVE_ENTRY || {};
-var PUBLISHED = CFG.published || [];
-var PUBLISHED_AUTH = CFG.authorities || [];
+var PUBLISHED = [], PUBLISHED_AUTH = [];
 var FILE = CFG.filename || 'metadata.csv';
 var AUTH_FILE = CFG.authFile || 'authorities.csv';
 var KEY = 'plma-entry-draft-v1';
+var TOKEN_KEY = 'plma-entry-token';
+var REPO = CFG.repo || '', BRANCH = CFG.branch || 'main';
+var PATHS = {meta:'_data/'+FILE, auth:'_data/'+AUTH_FILE};
+/* the GitHub copy each file was read from: sha guards against overwriting, text tells if anything changed */
+var REMOTE = {meta:{sha:null,text:''}, auth:{sha:null,text:''}};
+var BASE = {meta:null, auth:null}, TOKEN = '', USER = null, saving = false;
 var COLS = ['objectid','parentid','title','reference_code','level_of_description','date','extent','creator','admin_bio_history','archival_history','immediate_source','scope_content','appraisal','accruals','arrangement','access_conditions','reproduction_conditions','language','physical_characteristics','finding_aids','location_of_originals','location_of_copies','related_units','publication_note','notes','archivists_note','description_rules','description_date','subject','location','format','display_template','object_location','image_small','image_thumb','image_alt_text'];
 var LEVELS = ['Fonds','Sub-fonds','Series','Sub-series','File','Item'];
 var CHILD = {'Fonds':['Sub-fonds','Series','File'],'Sub-fonds':['Sub-fonds','Series','File'],'Series':['Sub-series','File','Item'],'Sub-series':['Sub-series','File','Item'],'File':['Item'],'Item':[]};
@@ -55,12 +64,18 @@ function normAuth(rows){
 }
 function load(){
   var d = null; try{ d = JSON.parse(localStorage.getItem(KEY)||'null') }catch(e){}
-  if(d && d.rows){ R = norm(d.rows); dirty = true; msg('Restored your unsaved draft from this browser. Use “Discard draft” to go back to the published records.','warn') }
-  else { R = norm(Array.isArray(PUBLISHED)?PUBLISHED:[]) }
-  if(d && d.auth){ A = normAuth(d.auth); authDirty = !!d.authDirty } else { A = normAuth(PUBLISHED_AUTH) }
+  /* a draft remembers which GitHub version it started from; an older draft without one counts as starting from now */
+  BASE = {meta:REMOTE.meta.sha, auth:REMOTE.auth.sha};
+  if(d && d.base){ BASE.meta = d.base.meta || BASE.meta; BASE.auth = d.base.auth || BASE.auth }
+  if(d && d.rows){ R = norm(d.rows); dirty = true;
+    var stale = BASE.meta!==REMOTE.meta.sha || (d.authDirty && BASE.auth!==REMOTE.auth.sha);
+    msg(stale ? '<b>Restored your unsaved draft, but the records have been saved on the site since you started it.</b> Saving it would overwrite those changes, so Save to site will refuse it. Click Download CSV to keep a copy, then Discard draft and redo your changes.' : 'Restored your unsaved draft from this browser. Use “Discard draft” to go back to the records saved on the site.','warn') }
+  else { R = norm(PUBLISHED) }
+  /* authority lists left unchanged in the draft follow the site's current copy */
+  if(d && d.auth && d.authDirty){ A = normAuth(d.auth); authDirty = true } else { A = normAuth(PUBLISHED_AUTH); authDirty = false; BASE.auth = REMOTE.auth.sha }
   sel = R[0] ? R[0].objectid : null;
 }
-function save(){ dirty = true; try{ localStorage.setItem(KEY, JSON.stringify({rows:R, auth:A, authDirty:authDirty})) }catch(e){} stat() }
+function save(){ dirty = true; try{ localStorage.setItem(KEY, JSON.stringify({rows:R, auth:A, authDirty:authDirty, base:BASE})) }catch(e){} stat() }
 function saveAuth(){ authDirty = true; save() }
 function msg(t,c){ $('msg').innerHTML = t ? '<div class="box '+(c||'ok')+'">'+t+'</div>' : '' }
 function get(id){ for(var i=0;i<R.length;i++) if(R[i].objectid===id) return R[i]; return null }
@@ -68,7 +83,7 @@ function kids(id){ return R.filter(function(r){return r.parentid===id}) }
 function desc(id){ var out=[]; kids(id).forEach(function(k){out.push(k.objectid); out=out.concat(desc(k.objectid))}); return out }
 function slug(s){ return String(s).toLowerCase().replace(/^ph\s+/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') }
 function today(){ return new Date().toISOString().slice(0,10) }
-function stat(){ $('stat').textContent = R.length+' records · '+A.length+' authority terms'+(dirty?' · unsaved changes (draft kept in this browser)':' · matches the published site') }
+function stat(){ $('stat').textContent = R.length+' records · '+A.length+' authority terms'+(dirty?' · not saved yet (draft kept in this browser)':' · matches the site') }
 
 /* ---------- authority helpers ---------- */
 function split(v){ return String(v||'').split(';').map(function(t){return t.trim()}).filter(Boolean) }
@@ -168,9 +183,9 @@ function authHtml(){
   var h = '<div class="box"><b>Authority lists</b> keep access points consistent: each name, subject and place is written one way, and the form suggests only these terms. '+
     'Names follow ISAAR(CPF) and appear as authority record pages on the public site. Columns marked <span class="ess">essential</span> are ISAAR(CPF) essential elements; new names get the next identifier automatically. '+
     'Separate several places, occupations or related names with a semicolon; write a related name as <i>Name (relationship)</i>, e.g. <i>Example Studios (employer)</i>. '+
-    'Changes here are kept in this browser with your draft. When done, click <b>Download authority list</b> and replace <code>_data/'+esc(AUTH_FILE)+'</code> in the repository.'+
-    '<div class="bar" style="margin:10px 0 0"><button class="pri" id="b-adl">Download authority list</button><button id="b-aopen">Open authority CSV…</button>'+
-    (authDirty?'<span class="help">Authority lists changed since the last download.</span>':'')+'</div></div>';
+    'Changes here are kept in this browser with your draft. <b>Save to site</b> saves them together with the records.'+
+    '<div class="bar" style="margin:10px 0 0"><button id="b-adl">Download authority list</button><button id="b-aopen">Open authority CSV…</button>'+
+    (authDirty?'<span class="help">Authority lists changed and not saved yet.</span>':'')+'</div></div>';
   Object.keys(AUTH_TYPES).forEach(function(type){
     var T = AUTH_TYPES[type], rows = [];
     A.forEach(function(a,i){ if(a.type===type) rows.push([a,i]) });
@@ -350,8 +365,8 @@ function download(){
   var v=validate();
   if(v.errs.length){ msg('<b>Fix these before downloading:</b><ul><li>'+v.errs.slice(0,15).join('</li><li>')+'</li></ul>','err'); return }
   saveFile(FILE, toCSV());
-  var authNote = authDirty ? ' <b>You also changed the authority lists:</b> download them from the Authority lists tab and replace <code>_data/'+esc(AUTH_FILE)+'</code> too.' : '';
-  msg((v.warns.length?'<b>Downloaded. Unfinished records are fine to publish, but these still need attention:</b><ul><li>'+v.warns.slice(0,15).join('</li><li>')+'</li></ul>':'<b>Downloaded.</b> ')+'Now copy <code>'+esc(FILE)+'</code> over <code>_data/'+esc(FILE)+'</code> in the repository, commit and push. The site updates in a few minutes.'+authNote,(v.warns.length||authDirty)?'warn':'ok');
+  var authNote = authDirty ? ' You also changed the authority lists: download them from the Authority lists tab for a copy of those too.' : '';
+  msg((v.warns.length?'<b>Downloaded. Unfinished records are fine to publish, but these still need attention:</b><ul><li>'+v.warns.slice(0,15).join('</li><li>')+'</li></ul>':'<b>Downloaded.</b> ')+'This is a copy of your draft on your computer; it does not change the site. Use <b>Save to site</b> to publish your changes.'+authNote,(v.warns.length||authDirty)?'warn':'ok');
 }
 
 /* ---------- wiring ---------- */
@@ -366,7 +381,12 @@ $('f-open').onchange=function(e){ var f=e.target.files[0]; if(!f) return; var fr
   if(rows.length && 'term' in rows[0] && 'type' in rows[0]){ A=normAuth(rows); saveAuth(); tab='auth'; msg('Loaded '+A.length+' authority terms from '+esc(f.name)+'.'); render(); return }
   if(!rows.length||!('objectid' in rows[0])){msg('That file has no objectid column, so it was not loaded.','err');return}
   R=norm(rows); sel=R[0]?R[0].objectid:null; fixTemplates(); save(); msg('Loaded '+R.length+' records from '+esc(f.name)+'.'); render() }; fr.readAsText(f,'utf-8'); e.target.value='' };
-$('b-reset').onclick=function(){ if(!dirty){msg('No draft to discard.','warn');return} try{localStorage.removeItem(KEY)}catch(e){} dirty=false; authDirty=false; R=norm(Array.isArray(PUBLISHED)?PUBLISHED:[]); A=normAuth(PUBLISHED_AUTH); sel=R[0]?R[0].objectid:null; msg('Draft discarded. Showing the published records and authority lists.'); render() };
+$('b-reset').onclick=function(){ if(!dirty){msg('No draft to discard.','warn');return}
+  try{localStorage.removeItem(KEY)}catch(e){} dirty=false; authDirty=false; msg('Discarding the draft…');
+  fetchRemote().then(function(){ load(); fixTemplates(); msg('Draft discarded. Showing the records and authority lists saved on the site.'); render() }, function(e){ msg(esc(e.message),'err') }) };
+$('b-save').onclick=saveToSite;
+$('b-out').onclick=signOut;
+$('login-form').onsubmit=function(e){ e.preventDefault(); var t=$('tok').value.trim(); if(!t) return; signIn(t, $('remember').checked) };
 $('t-form').onclick=function(){tab='form';render()}; $('t-grid').onclick=function(){tab='grid';render()}; $('t-auth').onclick=function(){tab='auth';render()};
 
 $('view').addEventListener('click',function(e){
@@ -377,7 +397,7 @@ $('view').addEventListener('click',function(e){
   if((b=e.target.closest('[data-adel]'))){ var i=+b.getAttribute('data-adel'), a=A[i], n=usage(a.type,a.term);
     if(n){ msg('“'+esc(a.term)+'” is used in '+n+' record'+(n>1?'s':'')+'. Rename it to another term to merge them, or remove it from those records first.','warn'); return }
     A.splice(i,1); saveAuth(); msg('Deleted “'+esc(a.term)+'”.'); rerenderKeepFocus(); return }
-  if(e.target.id==='b-adl'){ saveFile(AUTH_FILE, authCSV()); authDirty=false; save(); var iss=authIssues(); render(); msg('Downloaded <code>'+esc(AUTH_FILE)+'</code>. Copy it over <code>_data/'+esc(AUTH_FILE)+'</code> in the repository, commit and push.'+(iss.length?'<br><b>Check before publishing:</b><ul style="margin:4px 0 0">'+iss.map(function(t){return '<li>'+t+'</li>'}).join('')+'</ul>':''), iss.length?'warn':'ok'); return }
+  if(e.target.id==='b-adl'){ saveFile(AUTH_FILE, authCSV()); var iss=authIssues(); render(); msg('Downloaded a copy of <code>'+esc(AUTH_FILE)+'</code>. Use <b>Save to site</b> to publish your changes.'+(iss.length?'<br><b>Check before publishing:</b><ul style="margin:4px 0 0">'+iss.map(function(t){return '<li>'+t+'</li>'}).join('')+'</ul>':''), iss.length?'warn':'ok'); return }
   if(e.target.id==='b-aopen'){ $('f-open').click(); return }
   var t=e.target.closest('[data-id]'); if(t){ sel=t.getAttribute('data-id'); pendingDel=false; render(); return }
   var rw=e.target.closest('[data-row]'); if(rw){ sel=rw.getAttribute('data-row'); tab='form'; render(); return }
@@ -410,5 +430,96 @@ $('view').addEventListener('change',function(e){ var el=e.target;
   else if(el.hasAttribute('data-r')){ fixTemplates(); stat() }
 });
 
-load(); fixTemplates(); render();
+/* ---------- GitHub: admin sign-in, reading and saving the CSVs ---------- */
+function b64enc(s){ var b=new TextEncoder().encode(s), out=''; for(var i=0;i<b.length;i+=0x8000) out+=String.fromCharCode.apply(null, b.subarray(i,i+0x8000)); return btoa(out) }
+function b64dec(s){ var bin=atob(String(s||'').replace(/\s/g,'')), u=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new TextDecoder().decode(u) }
+function gh(path, opt){
+  opt = opt || {};
+  var h = {'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Authorization':'Bearer '+TOKEN};
+  if(opt.body) h['Content-Type']='application/json';
+  return fetch('https://api.github.com'+path, {method:opt.method||'GET', headers:h, body:opt.body?JSON.stringify(opt.body):undefined, cache:'no-store'})
+    .catch(function(){ throw new Error('Could not reach GitHub. Check your internet connection and try again.') });
+}
+function contentsPath(p){ return '/repos/'+REPO+'/contents/'+p.split('/').map(encodeURIComponent).join('/') }
+function getFile(p){
+  return gh(contentsPath(p)+'?ref='+encodeURIComponent(BRANCH)).then(function(r){
+    if(r.status===404) return {sha:null, text:''};
+    if(!r.ok) throw new Error('Could not read '+p+' from GitHub (error '+r.status+').');
+    return r.json().then(function(j){
+      if(j.content || !j.sha) return {sha:j.sha, text:b64dec(j.content)};
+      /* files over 1 MB come without content: read them as a blob */
+      return gh('/repos/'+REPO+'/git/blobs/'+j.sha).then(function(b){ return b.json() }).then(function(b){ return {sha:j.sha, text:b64dec(b.content)} });
+    });
+  });
+}
+function fetchRemote(){
+  return Promise.all([getFile(PATHS.meta), getFile(PATHS.auth)]).then(function(f){
+    REMOTE.meta=f[0]; REMOTE.auth=f[1];
+    PUBLISHED = parseCSV(f[0].text); PUBLISHED_AUTH = parseCSV(f[1].text);
+  });
+}
+function signIn(token, remember){
+  TOKEN = token; $('b-login').disabled = true; msg('Signing in…');
+  var fail = function(t){ TOKEN=''; forgetToken(); $('b-login').disabled=false; $('app').hidden=true; $('login').hidden=false; msg(t,'err') };
+  if(!REPO) return fail('This site has no <code>admin-repo</code> in <code>_config.yml</code>, so nobody can sign in.');
+  return gh('/user').then(function(r){
+    if(r.status===401) throw new Error('GitHub did not accept that token. Check you copied all of it, and that it has not expired.');
+    if(!r.ok) throw new Error('GitHub refused the sign-in (error '+r.status+').');
+    return r.json();
+  }).then(function(u){ USER=u; return gh('/repos/'+REPO) }).then(function(r){
+    if(r.status===404||r.status===403) throw new Error('This token cannot open <code>'+esc(REPO)+'</code>. Only the archive’s admins can sign in. If you are one, make the token again with access to that repository.');
+    if(!r.ok) throw new Error('Could not open the repository on GitHub (error '+r.status+').');
+    return r.json();
+  }).then(function(repo){
+    var p = repo.permissions || {};
+    if(!(p.admin || p.maintain || p.push)) throw new Error('Only the archive’s admins can sign in, and <b>'+esc(USER.login)+'</b> does not have write access to <code>'+esc(REPO)+'</code>. Ask the repository owner to add you as a collaborator.');
+    try{ (remember?localStorage:sessionStorage).setItem(TOKEN_KEY, token) }catch(e){}
+    return fetchRemote();
+  }).then(function(){
+    $('tok').value=''; $('b-login').disabled=false; $('login').hidden=true; $('app').hidden=false;
+    $('who').innerHTML = 'Signed in as <b>'+esc(USER.login)+'</b>'+(USER.name?' ('+esc(USER.name)+')':'')+' · saving to <code>'+esc(REPO)+'</code>';
+    msg(''); load(); fixTemplates(); render();
+  }).catch(function(e){ fail(e.message) });
+}
+function forgetToken(){ try{ localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY) }catch(e){} }
+function signOut(){
+  forgetToken(); TOKEN=''; USER=null; R=[]; A=[];
+  $('app').hidden=true; $('login').hidden=false; $('view').innerHTML='';
+  msg('Signed out.'+(dirty?' Your unsaved draft is still kept in this browser and comes back when you sign in again.':''));
+}
+function putFile(key, text, what){
+  var body = {message:what, content:b64enc(text), branch:BRANCH};
+  if(BASE[key]) body.sha = BASE[key];
+  return gh(contentsPath(PATHS[key]), {method:'PUT', body:body}).then(function(r){
+    if(r.status===409 || r.status===422) throw new Error('<b>Not saved: another admin saved '+esc(PATHS[key])+' while you were editing.</b> Saving now would overwrite their work. Click Download CSV to keep a copy of your draft, then Discard draft to load their version, and redo your changes.');
+    if(r.status===401) throw new Error('<b>Not saved:</b> your sign-in has expired. Sign out, make a new token and sign in again. Your draft is kept in this browser.');
+    if(r.status===403||r.status===404) throw new Error('<b>Not saved:</b> your token cannot write to <code>'+esc(REPO)+'</code>. Make it again with <b>Contents: Read and write</b>. Your draft is kept in this browser.');
+    if(!r.ok) throw new Error('<b>Not saved:</b> GitHub answered with error '+r.status+'. Your draft is kept in this browser.');
+    return r.json();
+  }).then(function(j){ REMOTE[key] = {sha:j.content.sha, text:text}; BASE[key] = j.content.sha; return j.commit });
+}
+function saveToSite(){
+  if(saving) return;
+  var v=validate();
+  if(v.errs.length){ msg('<b>Fix these before saving:</b><ul><li>'+v.errs.slice(0,15).join('</li><li>')+'</li></ul>','err'); return }
+  var meta=toCSV(), auth=authCSV(), jobs=[];
+  if(meta!==REMOTE.meta.text) jobs.push(['meta', meta, 'Update archival descriptions']);
+  if(authDirty && auth!==REMOTE.auth.text) jobs.push(['auth', auth, 'Update authority lists']);
+  if(!jobs.length){ dirty=false; authDirty=false; try{localStorage.removeItem(KEY)}catch(e){} stat(); msg('Nothing to save: the site already has these records.'); return }
+  saving=true; $('b-save').disabled=true; msg('Saving…');
+  /* one file after the other, so a refused first save leaves the second untouched */
+  jobs.reduce(function(p,j){ return p.then(function(){ return putFile(j[0], j[1], j[2]+' (data entry, '+USER.login+')') }) }, Promise.resolve())
+  .then(function(){
+    dirty=false; authDirty=false; try{localStorage.removeItem(KEY)}catch(e){}
+    PUBLISHED=parseCSV(REMOTE.meta.text); PUBLISHED_AUTH=parseCSV(REMOTE.auth.text); stat();
+    msg((v.warns.length?'<b>Saved. Unfinished records are fine to publish, but these still need attention:</b><ul><li>'+v.warns.slice(0,15).join('</li><li>')+'</li></ul>':'<b>Saved.</b> ')+'The public site updates in a few minutes (<a href="https://github.com/'+esc(REPO)+'/actions" target="_blank" rel="noopener">see the rebuild</a>).', v.warns.length?'warn':'ok');
+  }, function(e){ save(); msg(e.message,'err') })
+  .then(function(){ saving=false; $('b-save').disabled=false });
+}
+function boot(){
+  var t=null; try{ t=sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) }catch(e){}
+  if(t){ var kept=false; try{ kept=!!localStorage.getItem(TOKEN_KEY) }catch(e){} signIn(t, kept) }
+  else $('login').hidden=false;
+}
+boot();
 })();
