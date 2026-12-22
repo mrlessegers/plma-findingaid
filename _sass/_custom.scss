@@ -11,7 +11,7 @@ $band: #141414;                                                     /* masthead,
 $green: #2f3a4a; $green-tint: #eceef1;                              /* secondary (slate): notes and term chips */
 $ink: #141414; $paper: #f2efe8; $line: #dedad1; $line-strong: #bfbab0; $muted: #5c5a55; $text-2: #33312d;
 $sans: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
-$display: $sans;                                          /* headings: the same family, condensed and heavy */
+$display: "Anton", "Archivo", Impact, sans-serif;        /* display capitals: the poster face (font study 2) */
 $mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;  /* reference codes */
 $levels: (fonds: #bf1722, sub-fonds: #9a3a17, series: #141414, sub-series: #4a4560, file: #7a5a12, item: #3e5e2f, name: #2f3a4a);
 $radius: 2px;
@@ -26,13 +26,15 @@ h1, h2, h3, h4, .h2, .h4, .h5 { font-weight: 650; letter-spacing: -0.015em; colo
 mark { background: #ffe08a; padding: 0 1px; border-radius: 0; }
 :focus-visible { outline: 2px solid $accent; outline-offset: 2px; }
 
-/* ---------- type: Archivo throughout; condensed capitals for display, semi-condensed for titles; Plex Mono for codes ---------- */
-h1, .record-title, .page-h, .section-h, .result h3, #about-contents-wrapper > h2, .fa-print h2, details.area > summary h2, .coll-card b, .footer-title, #title h1 { font-family: $display; }
-.hero h1, #title h1, .page-h, #about-contents-wrapper > h1.about-h1, .fa-cover h1, .footer-title { font-weight: 800; font-stretch: 72%; text-transform: uppercase; letter-spacing: 0; line-height: 1.02; }
+/* ---------- type: Anton for display capitals and labels; Archivo for titles (semi-condensed) and text; Plex Mono for codes ---------- */
+h1, .record-title, .result h3, #about-contents-wrapper > h2, .fa-print h2, details.area > summary h2, .coll-card b { font-family: $sans; }
+.hero h1, #title h1, .page-h, #about-contents-wrapper > h1.about-h1, .fa-cover h1, .footer-title { font-family: $display; font-weight: 400; text-transform: uppercase; letter-spacing: .005em; line-height: 1.05; }
 .record-title, .result h3, .coll-card b, details.area > summary h2, #about-contents-wrapper > h2, .fa-print h2, .fa-unit h3 { font-weight: 750; font-stretch: 85%; letter-spacing: -0.01em; }
 .desc-ref > span:not(.pill), .result-ref, .fa-ref { font-family: $mono; font-size: .875em; font-weight: 500; letter-spacing: 0; }
 /* labels: white capitals on a black box, like the captions on the archive's logo */
-.section-h, .panel-h, .hero-kicker { width: fit-content; background: $ink; color: #fff; font-family: $display; font-weight: 800; font-stretch: 75%; letter-spacing: .05em; text-transform: uppercase; line-height: 1.2; }
+.section-h, .panel-h, .hero-kicker { width: fit-content; background: $ink; color: #fff; font-family: $display; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; line-height: 1.25; }
+/* Anton is for 18px and up: the small labels use Archivo, heavy and condensed */
+.panel-h, .hero-kicker { font-family: $sans; font-weight: 800; font-stretch: 75%; letter-spacing: .05em; }
 
 /* ---------- header: black masthead with the archive's logo, then a red menu band that stays on screen ---------- */
 #skip-to-content + .container { position: relative; z-index: 0; }
@@ -267,7 +269,7 @@ ul.tree summary:has(a.cur), ul.tree li:has(> a.cur) { background: $accent-tint; 
 .about-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 750px; margin: 24px 0 8px; }
 .about-stats a { display: flex; flex-direction: column; padding: 14px 16px; border: 1px solid $line; border-radius: $radius; background: $paper; color: $muted; font-size: 13.5px; line-height: 1.35; text-decoration: none; transition: border-color .15s, background .15s; }
 .about-stats a:hover { border-color: $accent; background: $accent-tint; color: $accent; }
-.about-stats b { color: $ink; font-family: $display; font-size: 2rem; font-weight: 600; line-height: 1.1; }
+.about-stats b { color: $ink; font-family: $display; font-size: 2rem; font-weight: 400; line-height: 1.1; }
 #about-contents-wrapper ul.about-levels { padding: 0; list-style: none; }
 .about-levels li { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: baseline; gap: 12px; margin: 0 !important; padding: 7px 0; border-bottom: 1px dashed $line; }
 .about-levels .pill { justify-self: start; }
@@ -314,7 +316,7 @@ ul.tree summary:has(a.cur), ul.tree li:has(> a.cur) { background: $accent-tint; 
 .entry { font-size: 15px; }
 .entry * { box-sizing: border-box; font-family: inherit; }
 /* the reset above would otherwise undo the site type: keep Fraunces for headings and Plex Mono for codes */
-.entry h1, .entry h3, .entry legend { font-family: $display; font-weight: 600; letter-spacing: -0.01em; }
+.entry h1, .entry h3, .entry legend { font-family: $sans; font-weight: 700; font-stretch: 85%; letter-spacing: -0.01em; }
 .entry h1 small, .entry legend .isad, .entry legend span { font-family: $sans; letter-spacing: 0; }
 .entry legend { font-size: 17px !important; }
 .entry #rtitle { font-size: 1.6rem; line-height: 1.2; }
